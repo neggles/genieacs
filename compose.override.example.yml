@@ -1,0 +1,17 @@
+services:
+  ui:
+    environment:
+      # Generate a random string for this secret via `openssl rand -base64 36` or similar, and keep it secret.
+      # Max length 64 characters, less than 32 is a bad idea.
+      GENIEACS_UI_JWT_SECRET: ""
+
+# applies to all genieacs services
+x-genieacs-env:
+  GENIEACS_FS_URL_PREFIX: "http://<your-hostname>:7567"
+
+  # uncomment these to redirect stderr to files rather than container logs
+  # ! This will prevent any logs being visible in `docker compose log` or similar!
+  # GENIEACS_CWMP_LOG_FILE: /app/data/logs/cwmp.log
+  # GENIEACS_NBI_LOG_FILE: /app/data/logs/nbi.log
+  # GENIEACS_FS_LOG_FILE: /app/data/logs/fs.log
+  # GENIEACS_UI_LOG_FILE: /app/data/logs/ui.log

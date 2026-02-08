@@ -1,0 +1,100 @@
+name: genieacs
+
+x-genieacs-common: &genieacs-common
+  image: ghcr.io/neggles/genieacs:latest
+  build:
+    context: .
+    dockerfile: Dockerfile
+  volumes:
+    - type: bind
+      source: ./data
+      target: /app/data
+  cpu_count: 2
+  depends_on:
+    db:
+      condition: service_healthy
+
+x-genieacs-env: &genieacs-env
+  NODE_ENV: production
+  NODE_OPTIONS: "--enable-source-maps"
+  GENIEACS_DEBUG_FILE: /app/data/logs/debug.yaml
+  GENIEACS_MONGODB_CONNECTION_URL: "mongodb://db:27017/genieacs"
+  # make sure to update the port mappings as well as these env vars if you change the ports
+  GENIEACS_CWMP_PORT: 7547
+  GENIEACS_NBI_PORT: 7557
+  GENIEACS_FS_PORT: 7567
+  GENIEACS_UI_PORT: 7577
+
+services:
+  cwmp:
+    <<: *genieacs-common
+    environment:
+      <<: *genieacs-env
+      GENIEACS_CWMP_WORKER_PROCESSES: 2
+    command: ["genieacs-cwmp"]
+    ports:
+      - target: 7547
+        published: 7547
+        protocol: tcp
+
+  nbi:
+    <<: *genieacs-common
+    command: ["genieacs-nbi"]
+    environment:
+      <<: *genieacs-env
+      GENIEACS_NBI_WORKER_PROCESSES: 2
+    ports:
+      - target: 7557
+        published: 7557
+        protocol: tcp
+
+  fs:
+    <<: *genieacs-common
+    command: ["genieacs-fs"]
+    environment:
+      <<: *genieacs-env
+      GENIEACS_FS_WORKER_PROCESSES: 2
+    ports:
+      - target: 7567
+        published: 7567
+        protocol: tcp
+
+
+  ui:
+    <<: *genieacs-common
+    command: ["genieacs-ui"]
+    environment:
+      <<: *genieacs-env
+      GENIEACS_UI_WORKER_PROCESSES: 2
+    ports:
+      - target: 7577
+        published: 7577
+        protocol: tcp
+
+  db:
+    image: mongo:8.2-noble
+    restart: unless-stopped
+    networks:
+      default:
+        aliases:
+          - db
+    environment:
+      # optional authentication. update the connection URL in the other services if you enable this
+      # MONGO_INITDB_ROOT_USERNAME: genieacs
+      # MONGO_INITDB_ROOT_PASSWORD: genieacs
+      MONGO_INITDB_DATABASE: genieacs
+    mem_limit: 512m
+    cpu_count: 2
+    volumes:
+      - type: bind
+        source: ./data/db
+        target: /data/db
+    healthcheck:
+      # default to no password
+      test: ["CMD", "mongosh", "mongodb://db:27017/genieacs", "--eval", "db.adminCommand('ping')"]
+      # if you set a username and password, use this test instead
+      # test: ["CMD", "mongosh", "--username", "${MONGO_INITDB_ROOT_USERNAME}", "--password", "${MONGO_INITDB_ROOT_PASSWORD}", "--eval", "db.adminCommand('ping')"]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 5s

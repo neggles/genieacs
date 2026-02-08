@@ -144,3 +144,14 @@ dist
 # End of https://www.toptal.com/developers/gitignore/api/node
 
 docs/_build
+
+# docker data
+/data/
+
+# compose overrides
+compose.*.yml
+!*.example.yml
+
+# environment files
+.env*
+!.env.example
